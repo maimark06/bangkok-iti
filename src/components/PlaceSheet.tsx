@@ -1,17 +1,32 @@
+import { useEffect } from 'react';
 import { alternativeOf, placeById, zoneById } from '../lib/data';
 import { minutesLabel, priceText } from '../lib/format';
 import { estimatedDurationMin } from '../lib/data';
+import { DAY_META, DAY_ORDER, SEED, addToDay, removeFromDay } from '../lib/itinerary';
 import { toggleDone, toggleHide, toggleStar } from '../lib/storage';
 import { mapFocusBus } from '../state/bus';
-import { useDone, useShortlist } from '../state/hooks';
+import { useDone, useItinerary, useShortlist } from '../state/hooks';
 import { useUI } from '../state/ui';
 
 export default function PlaceSheet({ isDesktop }: { isDesktop: boolean }) {
   const { sheetId, openSheet, closeSheet } = useUI();
   const shortlist = useShortlist();
   const done = useDone();
+  const plan = useItinerary() ?? SEED;
+
+  useEffect(() => {
+    if (!sheetId) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeSheet();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [sheetId, closeSheet]);
+
   const place = sheetId ? placeById.get(sheetId) : undefined;
   if (!place) return null;
+
+  const currentDay = DAY_ORDER.find((d) => plan.days[d].includes(place.id));
 
   const zone = zoneById.get(place.zone);
   const alt = alternativeOf(place);
@@ -100,7 +115,45 @@ export default function PlaceSheet({ isDesktop }: { isDesktop: boolean }) {
         </button>
       )}
 
-      <div className="mt-4 flex gap-2">
+      <div className="mt-4">
+        <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Put it in a day</p>
+        <div className="mt-1.5 flex gap-1.5">
+          {DAY_ORDER.map((d) => {
+            const active = currentDay === d;
+            // Sunday is showing a day trip — its normal list is swapped out.
+            const blocked = d === 'sun' && plan.sundayDayTrip != null;
+            return (
+              <button
+                key={d}
+                type="button"
+                disabled={blocked}
+                aria-pressed={active}
+                title={blocked ? 'Sunday is set to a day trip' : undefined}
+                onClick={() => {
+                  if (active) {
+                    removeFromDay(d, place.id);
+                    return;
+                  }
+                  if (currentDay) removeFromDay(currentDay, place.id);
+                  addToDay(d, place.id);
+                }}
+                className={`h-11 flex-1 rounded-lg text-sm font-bold disabled:opacity-30 ${
+                  active ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-700'
+                }`}
+              >
+                {DAY_META[d].label.split(' ')[0]}
+              </button>
+            );
+          })}
+        </div>
+        <p className="mt-1 text-[11px] text-gray-500">
+          {currentDay
+            ? `In ${DAY_META[currentDay].label} — tap it again to take it out.`
+            : 'Not slotted anywhere yet.'}
+        </p>
+      </div>
+
+      <div className="mt-3 flex gap-2">
         <button
           type="button"
           onClick={() => toggleStar(place.id)}
@@ -158,7 +211,11 @@ export default function PlaceSheet({ isDesktop }: { isDesktop: boolean }) {
 
   if (isDesktop) {
     return (
-      <div className="absolute bottom-4 left-[436px] z-30 max-h-[70vh] w-96 overflow-y-auto rounded-xl border border-gray-200 bg-white p-4 shadow-xl">
+      <div
+        role="dialog"
+        aria-label={place.name}
+        className="absolute bottom-4 left-[436px] z-30 max-h-[70vh] w-96 overflow-y-auto overscroll-contain rounded-xl border border-gray-200 bg-white p-4 shadow-xl"
+      >
         {body}
       </div>
     );
@@ -166,9 +223,12 @@ export default function PlaceSheet({ isDesktop }: { isDesktop: boolean }) {
 
   return (
     <>
-      <div className="fixed inset-0 z-30 bg-black/30" onClick={closeSheet} />
+      <div className="fixed inset-0 z-30 bg-black/30" onClick={closeSheet} aria-hidden />
       <div
-        className="fixed inset-x-0 bottom-0 z-40 max-h-[75dvh] overflow-y-auto rounded-t-2xl bg-white p-4 shadow-2xl"
+        role="dialog"
+        aria-modal="true"
+        aria-label={place.name}
+        className="fixed inset-x-0 bottom-0 z-40 max-h-[80dvh] overflow-y-auto overscroll-contain rounded-t-2xl bg-white p-4 shadow-2xl"
         style={{ paddingBottom: 'calc(1rem + env(safe-area-inset-bottom))' }}
       >
         {body}

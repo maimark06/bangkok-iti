@@ -6,6 +6,32 @@ html {
   color-scheme: light;
 }
 
+body {
+  /* The app shell owns every scroll container; the page itself never scrolls
+     or rubber-bands, which is what made the frame feel loose on a phone. */
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/* No grey tap flash, and no 300ms double-tap-zoom delay on controls. */
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+button,
+a,
+input,
+select,
+summary {
+  touch-action: manipulation;
+}
+
+/* Keyboard focus is always visible; pointer clicks stay clean. */
+:focus-visible {
+  outline: 2px solid #111827;
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
 /* Flash a list row after a map pin click scrolled it into view. */
 @keyframes row-flash {
   0%,
@@ -23,6 +49,13 @@ html {
 /* Row highlight while its map pin is hovered (set imperatively). */
 .row-hover {
   background-color: var(--color-gray-100);
+}
+
+/* Keep Leaflet's own chrome (zoom, attribution) clear of the day-chip row. */
+/* Two classes deep: leaflet.css is imported after this file and would
+   otherwise win on source order. Clears the 60px day-chip row. */
+.leaflet-container .leaflet-bottom {
+  bottom: 3.75rem;
 }
 
 /* Map divIcons */
@@ -51,4 +84,15 @@ html {
   color: #fff;
   font: 700 11px/1 system-ui, sans-serif;
   box-shadow: 0 1px 4px rgb(0 0 0 / 0.4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

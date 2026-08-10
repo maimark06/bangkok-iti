@@ -29,7 +29,8 @@ export const mapFocusBus = createBus<string>();
 export function scrollPlaceIntoView(id: string) {
   const el = document.querySelector<HTMLElement>(`[data-place-row="${CSS.escape(id)}"]`);
   if (!el) return;
-  el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  el.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });
   el.classList.remove('row-flash');
   // restart the animation if it was already flashing
   void el.offsetWidth;

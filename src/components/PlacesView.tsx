@@ -79,8 +79,9 @@ export default function PlacesView() {
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
+          aria-label="Search places by name or note"
           placeholder="Search name or note…"
-          className="h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-[15px] outline-none focus:border-gray-500"
+          className="h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-[15px] focus:border-gray-500"
         />
         <div className="flex items-center gap-1.5 overflow-x-auto" style={{ scrollbarWidth: 'none' }}>
           <button type="button" className={filterChip(filter === 'all')} onClick={() => setFilter('all')}>

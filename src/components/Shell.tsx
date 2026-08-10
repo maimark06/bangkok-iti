@@ -21,7 +21,16 @@ export default function Shell() {
   const mapVisible = isDesktop || effTab === 'map';
 
   return (
-    <div className="flex h-dvh flex-col bg-gray-50 text-gray-900">
+    <div
+      className="flex h-dvh flex-col overflow-hidden bg-gray-50 text-gray-900"
+      // index.html sets viewport-fit=cover so the app fills the screen; these
+      // insets are what keep content out from under the notch and home bar.
+      style={{
+        paddingTop: 'env(safe-area-inset-top)',
+        paddingLeft: 'env(safe-area-inset-left)',
+        paddingRight: 'env(safe-area-inset-right)',
+      }}
+    >
       <div className="relative flex-1 overflow-hidden">
         {/* Content pane: Plan + Places stay mounted so scroll/search survive tab switches */}
         <div
@@ -37,9 +46,10 @@ export default function Shell() {
                 <button
                   key={t.id}
                   type="button"
+                  aria-current={effTab === t.id ? 'page' : undefined}
                   onClick={() => setTab(t.id)}
                   className={`h-11 flex-1 text-sm font-semibold ${
-                    effTab === t.id ? 'border-b-2 border-gray-900 text-gray-900' : 'text-gray-400'
+                    effTab === t.id ? 'border-b-2 border-gray-900 text-gray-900' : 'text-gray-500'
                   }`}
                 >
                   {t.label}
@@ -79,9 +89,10 @@ export default function Shell() {
             <button
               key={t.id}
               type="button"
+              aria-current={effTab === t.id ? 'page' : undefined}
               onClick={() => setTab(t.id)}
               className={`flex h-14 flex-1 flex-col items-center justify-center gap-0.5 ${
-                effTab === t.id ? 'text-gray-900' : 'text-gray-400'
+                effTab === t.id ? 'text-gray-900' : 'text-gray-500'
               }`}
             >
               <span aria-hidden className="text-lg leading-none">

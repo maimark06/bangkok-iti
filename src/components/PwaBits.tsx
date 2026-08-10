@@ -20,7 +20,11 @@ export function UpdateToast() {
 
   if (needRefresh) {
     return (
-      <div className="fixed inset-x-3 bottom-20 z-[1100] flex items-center justify-between gap-3 rounded-xl bg-gray-900 px-4 py-3 text-white shadow-2xl lg:left-auto lg:right-4 lg:w-80">
+      <div
+        role="status"
+        aria-live="polite"
+        className="fixed inset-x-3 bottom-20 z-[1100] flex items-center justify-between gap-3 rounded-xl bg-gray-900 px-4 py-3 text-white shadow-2xl lg:left-auto lg:right-4 lg:w-80"
+      >
         <p className="text-sm font-medium">New version ready.</p>
         <button
           type="button"
@@ -34,7 +38,11 @@ export function UpdateToast() {
   }
   if (offlineReady) {
     return (
-      <div className="fixed inset-x-3 bottom-20 z-[1100] rounded-xl bg-gray-900 px-4 py-3 text-sm font-medium text-white shadow-2xl lg:left-auto lg:right-4 lg:w-80">
+      <div
+        role="status"
+        aria-live="polite"
+        className="fixed inset-x-3 bottom-20 z-[1100] rounded-xl bg-gray-900 px-4 py-3 text-sm font-medium text-white shadow-2xl lg:left-auto lg:right-4 lg:w-80"
+      >
         Saved for offline — works with no signal now. ✓
       </div>
     );
