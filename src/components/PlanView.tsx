@@ -30,6 +30,7 @@ import {
   setSundayDayTrip,
 } from '../lib/itinerary';
 import { copyText } from '../lib/clipboard';
+import { InstallHint } from './PwaBits';
 import type { DayId, ItineraryState } from '../lib/types';
 import { mapFocusBus } from '../state/bus';
 import { useItinerary, useShortlist } from '../state/hooks';
@@ -415,6 +416,7 @@ export default function PlanView() {
       </div>
 
       <RealityCard />
+      <InstallHint />
 
       {overbooked && (
         <p className="rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">

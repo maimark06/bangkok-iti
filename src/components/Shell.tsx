@@ -2,6 +2,7 @@ import PlacesView from './PlacesView';
 import PlanView from './PlanView';
 import MapView from './MapView';
 import PlaceSheet from './PlaceSheet';
+import { UpdateToast } from './PwaBits';
 import { useMediaQuery } from '../state/useMediaQuery';
 import { useUI } from '../state/ui';
 import type { Tab } from '../state/ui';
@@ -66,6 +67,7 @@ export default function Shell() {
         </div>
 
         <PlaceSheet isDesktop={isDesktop} />
+        <UpdateToast />
       </div>
 
       {!isDesktop && (
