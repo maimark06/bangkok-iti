@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git init *)",
+      "Bash(cp \"/Users/maithienminh/Library/Application Support/Claude/local-agent-mode-sessions/427a48ec-0da3-43f1-84ab-7bf1b3267496/98e7602f-2d0a-4fdc-b9b7-9c0a7dbc85a2/local_10e853fd-e50d-4aef-9aed-7be1690aed82/outputs/places.json\" places.json)",
+      "Bash(cp \"/Users/maithienminh/Library/Application Support/Claude/local-agent-mode-sessions/427a48ec-0da3-43f1-84ab-7bf1b3267496/98e7602f-2d0a-4fdc-b9b7-9c0a7dbc85a2/local_10e853fd-e50d-4aef-9aed-7be1690aed82/outputs/bangkok-app-spec.md\" docs/spec.md)",
+      "Read(//opt/homebrew/bin/**)",
+      "Read(//Users/maithienminh/.nvm/versions/**)",
+      "Read(//Users/maithienminh/.volta/bin/**)",
+      "Read(//Users/maithienminh/Library/**)",
+      "Read(//opt/homebrew/opt/**)",
+      "Bash(brew install *)"
+    ]
+  }
+}
