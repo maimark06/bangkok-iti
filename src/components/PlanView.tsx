@@ -30,7 +30,7 @@ import {
   setSundayDayTrip,
 } from '../lib/itinerary';
 import { copyText } from '../lib/clipboard';
-import { dayCost, tripCost } from '../lib/costs';
+import { dayCost } from '../lib/costs';
 import { InstallHint } from './PwaBits';
 import type { DayId, ItineraryState } from '../lib/types';
 import { mapFocusBus } from '../state/bus';
@@ -373,7 +373,6 @@ export default function PlanView() {
   const state = stored ?? SEED;
   const [copied, setCopied] = useState(false);
   const overbooked = dayTripOverbooking(state);
-  const trip = useMemo(() => tripCost(state), [state]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -425,11 +424,6 @@ export default function PlanView() {
       </div>
 
       <RealityCard />
-      <p className="px-1 text-xs text-gray-500">
-        Trip estimate: <span className="font-semibold text-gray-700">~฿{trip.total.toLocaleString()} pp</span> — listed
-        food prices + transit only{trip.unpriced > 0 && `; ${trip.unpriced} slotted places have no priced data`}. Entry
-        fees not included.
-      </p>
       <InstallHint />
 
       {overbooked && (

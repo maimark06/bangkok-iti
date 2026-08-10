@@ -1,6 +1,5 @@
 import { placeById } from './data';
-import { DAY_ORDER, effectiveDay } from './itinerary';
-import type { ItineraryState, Place, ZoneId } from './types';
+import type { Place, ZoneId } from './types';
 
 /** §6: ~150 THB/person/day on BTS+MRT; ~250 when the day includes a zone the
  * train doesn't reach. */
@@ -38,15 +37,4 @@ export function dayCost(ids: string[]): DayCost {
   }
   const transit = resolved.length === 0 ? 0 : offTrain ? 250 : 150;
   return { food, transit, total: food + transit, unpriced };
-}
-
-export function tripCost(state: ItineraryState): { total: number; unpriced: number } {
-  let total = 0;
-  let unpriced = 0;
-  for (const day of DAY_ORDER) {
-    const c = dayCost(effectiveDay(state, day));
-    total += c.total;
-    unpriced += c.unpriced;
-  }
-  return { total, unpriced };
 }
