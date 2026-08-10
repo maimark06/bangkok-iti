@@ -22,11 +22,10 @@ interface Filters {
   type: 'all' | 'eat' | 'visit';
   starredOnly: boolean;
   michelin: boolean;
-  priority: 'all' | 'A' | 'AB';
   zone: 'all' | ZoneId;
 }
 
-const DEFAULT_FILTERS: Filters = { type: 'all', starredOnly: false, michelin: false, priority: 'all', zone: 'all' };
+const DEFAULT_FILTERS: Filters = { type: 'all', starredOnly: false, michelin: false, zone: 'all' };
 
 function passes(p: Place, f: Filters, starred: ReadonlySet<string>, hidden: ReadonlySet<string>): boolean {
   if (p.lat == null || p.lng == null) return false;
@@ -34,8 +33,6 @@ function passes(p: Place, f: Filters, starred: ReadonlySet<string>, hidden: Read
   if (f.type !== 'all' && p.type !== 'both' && p.type !== f.type) return false;
   if (f.starredOnly && !starred.has(p.id)) return false;
   if (f.michelin && !p.michelin) return false;
-  if (f.priority === 'A' && p.priority !== 'A') return false;
-  if (f.priority === 'AB' && (p.priority ?? 'C') === 'C') return false;
   if (f.zone !== 'all' && p.zone !== f.zone) return false;
   return true;
 }
@@ -262,16 +259,18 @@ export default function MapView({ visible }: { visible: boolean }) {
       active ? 'bg-gray-900 text-white' : 'bg-white/95 text-gray-700 shadow'
     }`;
 
-  // The chip rows float over the map, so the strips themselves must not eat
-  // pans and taps — only the controls inside them are interactive.
-  const overlayRow =
-    'absolute inset-x-0 z-[1000] flex gap-1.5 overflow-x-auto p-2 pointer-events-none [&>*]:pointer-events-auto';
+  // These rows overflow past the screen edge, so they must receive touch
+  // themselves in order to scroll — pointer-events:none made the off-screen
+  // controls unreachable on a phone. touch-action:pan-x keeps a sideways drag
+  // as a scroll of the row rather than a pan of the map underneath.
+  const overlayRow = 'absolute inset-x-0 z-[1000] flex gap-1.5 overflow-x-auto p-2';
+  const rowStyle = { scrollbarWidth: 'none', touchAction: 'pan-x' } as const;
 
   return (
     <div className="relative h-full w-full">
       <div ref={holder} className="h-full w-full" />
 
-      <div className={`${overlayRow} top-0`} style={{ scrollbarWidth: 'none' }}>
+      <div className={`${overlayRow} top-0`} style={rowStyle}>
         <button
           type="button"
           className={chip(filters.type !== 'all')}
@@ -298,18 +297,9 @@ export default function MapView({ visible }: { visible: boolean }) {
         >
           ✱ michelin
         </button>
-        <button
-          type="button"
-          className={chip(filters.priority !== 'all')}
-          onClick={() =>
-            setFilters((f) => ({ ...f, priority: f.priority === 'all' ? 'A' : f.priority === 'A' ? 'AB' : 'all' }))
-          }
-        >
-          {filters.priority === 'all' ? 'Any priority' : filters.priority === 'A' ? 'A only' : 'A + B'}
-        </button>
         <select
           aria-label="Filter by zone"
-          className="h-9 shrink-0 rounded-full bg-white/95 px-2 text-xs font-semibold text-gray-700 shadow"
+          className="h-11 max-w-36 shrink-0 truncate rounded-full bg-white/95 px-3 text-xs font-semibold text-gray-700 shadow"
           value={filters.zone}
           onChange={(e) => setFilters((f) => ({ ...f, zone: e.target.value as Filters['zone'] }))}
         >
@@ -328,7 +318,7 @@ export default function MapView({ visible }: { visible: boolean }) {
       </div>
 
       {/* Day route control — bottom edge, in thumb reach. */}
-      <div className={`${overlayRow} bottom-0 items-center`} style={{ scrollbarWidth: 'none' }}>
+      <div className={`${overlayRow} bottom-0 items-center`} style={rowStyle}>
         <span className="shrink-0 rounded-full bg-gray-900/85 px-2.5 py-1.5 text-[11px] font-bold text-white">
           Day
         </span>

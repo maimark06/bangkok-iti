@@ -30,7 +30,6 @@ import {
   setSundayDayTrip,
 } from '../lib/itinerary';
 import { copyText } from '../lib/clipboard';
-import { dayCost } from '../lib/costs';
 import { InstallHint } from './PwaBits';
 import type { DayId, ItineraryState } from '../lib/types';
 import { mapFocusBus } from '../state/bus';
@@ -110,7 +109,7 @@ function Stop({
 
 function AddPlacePicker({ day, onClose }: { day: DayId; onClose: () => void }) {
   const shortlist = useShortlist();
-  const [showAll, setShowAll] = useState(false);
+  const [showAll, setShowAll] = useState(true);
   const state = getItinerary();
   const slotted = new Set(DAY_ORDER.flatMap((d) => state.days[d]));
   const starredSet = new Set(shortlist.starred);
@@ -132,19 +131,32 @@ function AddPlacePicker({ day, onClose }: { day: DayId; onClose: () => void }) {
   return (
     <div className="fixed inset-0 z-50 flex flex-col justify-end bg-black/40 lg:justify-center lg:p-8">
       <div className="mx-auto flex max-h-[80dvh] w-full max-w-md flex-col rounded-t-2xl bg-white lg:rounded-2xl">
-        <div className="flex items-center justify-between border-b border-gray-100 p-3">
-          <h3 className="text-sm font-bold">Add to {DAY_META[day].label}</h3>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setShowAll(!showAll)}
-              className={`rounded-full px-3 py-1 text-xs font-semibold ${showAll ? 'bg-gray-900 text-white' : 'bg-amber-100 text-amber-900'}`}
-            >
-              {showAll ? 'All places' : '★ Starred only'}
-            </button>
+        <div className="border-b border-gray-100 p-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-bold">Add to {DAY_META[day].label}</h3>
             <button type="button" onClick={onClose} aria-label="close" className="flex h-9 w-9 items-center justify-center rounded-full bg-gray-100">
               ✕
             </button>
+          </div>
+          <div className="mt-2 flex rounded-xl bg-gray-100 p-1">
+            {(
+              [
+                [true, 'All places'],
+                [false, '★ Starred only'],
+              ] as const
+            ).map(([all, label]) => (
+              <button
+                key={label}
+                type="button"
+                aria-pressed={showAll === all}
+                onClick={() => setShowAll(all)}
+                className={`h-11 flex-1 rounded-lg text-sm font-bold ${
+                  showAll === all ? 'bg-white text-gray-900 shadow' : 'text-gray-500'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
           </div>
         </div>
         <div className="flex-1 overflow-y-auto p-2">
@@ -184,7 +196,6 @@ function DayCard({ day, state }: { day: DayId; state: ItineraryState }) {
   const ids = effectiveDay(state, day);
   const swapped = day === 'sun' && state.sundayDayTrip != null;
   const analysis = useMemo(() => analyzeDay(ids, meta.availableMin), [ids, meta.availableMin]);
-  const cost = useMemo(() => dayCost(ids), [ids]);
   const [adding, setAdding] = useState(false);
   const { selectedDay, setSelectedDay } = useUI();
   const { setNodeRef: setDropRef } = useDroppable({ id: `day:${day}` });
@@ -203,12 +214,6 @@ function DayCard({ day, state }: { day: DayId; state: ItineraryState }) {
           {minutesLabel(analysis.durationMin)} planned
           {analysis.overflowMin > 0 && (
             <span className="block font-semibold text-red-600">+{analysis.overflowMin}m over budget</span>
-          )}
-          {cost.total > 0 && (
-            <span className="block">
-              ~฿{cost.total.toLocaleString()} pp
-              {cost.unpriced > 0 && <span className="text-gray-400"> +{cost.unpriced} unpriced</span>}
-            </span>
           )}
         </p>
       </header>
