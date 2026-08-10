@@ -30,6 +30,7 @@ import {
   setSundayDayTrip,
 } from '../lib/itinerary';
 import { copyText } from '../lib/clipboard';
+import { dayCost, tripCost } from '../lib/costs';
 import { InstallHint } from './PwaBits';
 import type { DayId, ItineraryState } from '../lib/types';
 import { mapFocusBus } from '../state/bus';
@@ -202,6 +203,7 @@ function DayCard({ day, state }: { day: DayId; state: ItineraryState }) {
   const ids = effectiveDay(state, day);
   const swapped = day === 'sun' && state.sundayDayTrip != null;
   const analysis = useMemo(() => analyzeDay(ids, meta.availableMin), [ids, meta.availableMin]);
+  const cost = useMemo(() => dayCost(ids), [ids]);
   const [adding, setAdding] = useState(false);
   const { selectedDay, setSelectedDay } = useUI();
   const { setNodeRef: setDropRef } = useDroppable({ id: `day:${day}` });
@@ -220,6 +222,12 @@ function DayCard({ day, state }: { day: DayId; state: ItineraryState }) {
           {minutesLabel(analysis.durationMin)} planned
           {analysis.overflowMin > 0 && (
             <span className="block font-semibold text-red-600">+{analysis.overflowMin}m over budget</span>
+          )}
+          {cost.total > 0 && (
+            <span className="block">
+              ~฿{cost.total.toLocaleString()} pp
+              {cost.unpriced > 0 && <span className="text-gray-400"> +{cost.unpriced} unpriced</span>}
+            </span>
           )}
         </p>
       </header>
@@ -365,6 +373,7 @@ export default function PlanView() {
   const state = stored ?? SEED;
   const [copied, setCopied] = useState(false);
   const overbooked = dayTripOverbooking(state);
+  const trip = useMemo(() => tripCost(state), [state]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -416,6 +425,11 @@ export default function PlanView() {
       </div>
 
       <RealityCard />
+      <p className="px-1 text-xs text-gray-500">
+        Trip estimate: <span className="font-semibold text-gray-700">~฿{trip.total.toLocaleString()} pp</span> — listed
+        food prices + transit only{trip.unpriced > 0 && `; ${trip.unpriced} slotted places have no priced data`}. Entry
+        fees not included.
+      </p>
       <InstallHint />
 
       {overbooked && (
