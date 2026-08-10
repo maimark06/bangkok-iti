@@ -24,3 +24,31 @@ html {
 .row-hover {
   background-color: var(--color-gray-100);
 }
+
+/* Map divIcons */
+.map-hotel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 9999px;
+  background: #111827;
+  color: #fff;
+  font: 700 11px/1 system-ui, sans-serif;
+  white-space: nowrap;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.4);
+}
+.map-num {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: #111827;
+  border: 2px solid #fff;
+  color: #fff;
+  font: 700 11px/1 system-ui, sans-serif;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.4);
+}

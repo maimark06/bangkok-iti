@@ -12,7 +12,9 @@ function createBus<T>() {
     },
     on(h: Handler<T>) {
       handlers.add(h);
-      return () => handlers.delete(h);
+      return () => {
+        handlers.delete(h);
+      };
     },
   };
 }
