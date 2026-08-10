@@ -2,4 +2,25 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  /* One theme, tuned for sunlight legibility — no dark variant. */
+  color-scheme: light;
+}
+
+/* Flash a list row after a map pin click scrolled it into view. */
+@keyframes row-flash {
+  0%,
+  60% {
+    background-color: var(--color-amber-100);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+.row-flash {
+  animation: row-flash 1.8s ease-out;
+}
+
+/* Row highlight while its map pin is hovered (set imperatively). */
+.row-hover {
+  background-color: var(--color-gray-100);
 }
