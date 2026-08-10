@@ -11,7 +11,7 @@ import {
 import type { DragEndEvent, DragOverEvent } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { estimatedDurationMin, META, placeById, places, zoneById, zones } from '../lib/data';
+import { estimatedDurationMin, placeById, places, zoneById, zones } from '../lib/data';
 import { minutesLabel } from '../lib/format';
 import {
   DAY_META,
@@ -36,25 +36,6 @@ import type { DayId, ItineraryState } from '../lib/types';
 import { mapFocusBus } from '../state/bus';
 import { useItinerary, useShortlist } from '../state/hooks';
 import { useUI } from '../state/ui';
-
-const REAL_HOURS = 24; // §0: ~35h on the ground minus heat, transit, rest
-
-function RealityCard() {
-  const wantHours = Math.round(places.reduce((s, p) => s + estimatedDurationMin(p), 0) / 60);
-  const pct = Math.round((REAL_HOURS / wantHours) * 100);
-  return (
-    <div className="rounded-xl bg-gray-900 p-4 text-white">
-      <p className="text-lg font-bold">4 days · ~{REAL_HOURS}h of real time</p>
-      <p className="mt-0.5 text-sm text-gray-300">
-        {META.capturedCount} places saved (+{META.missingEntries} never loaded) · ~{wantHours}h of wants
-      </p>
-      <div className="mt-3 h-2 overflow-hidden rounded-full bg-gray-700">
-        <div className="h-full rounded-full bg-amber-400" style={{ width: `${pct}%` }} />
-      </div>
-      <p className="mt-1.5 text-xs font-semibold text-amber-400">{pct}% will fit. That’s the whole point.</p>
-    </div>
-  );
-}
 
 function Stop({
   id,
@@ -423,7 +404,6 @@ export default function PlanView() {
         </button>
       </div>
 
-      <RealityCard />
       <InstallHint />
 
       {overbooked && (
