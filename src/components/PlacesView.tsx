@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { copyText } from '../lib/clipboard';
 import { groupByZone, META, places, sortWithStars } from '../lib/data';
 import type { Place, Zone } from '../lib/types';
 import { useAllPlaces, useCustomPlaces, useDone, useShortlist } from '../state/hooks';
@@ -13,17 +12,6 @@ function matchesSearch(p: Place, q: string): boolean {
 }
 
 type ShortlistFilter = 'all' | 'starred' | 'unrated';
-
-/** Plain text for the group chat: `★ Nai Mong Fry Oyster — Chinatown` (§5). */
-function shortlistAsText(all: Place[], starred: ReadonlySet<string>): string {
-  const lines: string[] = [];
-  for (const { zone, places: zonePlaces } of groupByZone(all)) {
-    for (const p of zonePlaces) {
-      if (starred.has(p.id)) lines.push(`★ ${p.name} — ${zone.name.split(' /')[0].split(' (')[0]}`);
-    }
-  }
-  return lines.join('\n');
-}
 
 function ZoneHeader({ zone, count, stickTop }: { zone: Zone; count: number; stickTop: number }) {
   return (
@@ -53,7 +41,6 @@ export default function PlacesView() {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<ShortlistFilter>('all');
   const [showHidden, setShowHidden] = useState(false);
-  const [copied, setCopied] = useState(false);
   const [adding, setAdding] = useState(false);
   // Zone headers stick directly beneath this header, whose height changes with
   // the empty-state banner and wrapping, so it's measured rather than guessed.
@@ -84,10 +71,7 @@ export default function PlacesView() {
   const hiddenSet = useMemo(() => new Set(shortlist.hidden), [shortlist.hidden]);
   const doneSet = useMemo(() => new Set(done), [done]);
 
-  const starredCount = shortlist.starred.length;
-  const hiddenCount = shortlist.hidden.length;
-  const leftToSort = allPlaces.length - starredCount - hiddenCount;
-  const firstRun = starredCount === 0 && hiddenCount === 0;
+  const firstRun = shortlist.starred.length === 0 && shortlist.hidden.length === 0;
 
   const groups = useMemo(() => {
     const visible = (p: Place) => {
@@ -104,8 +88,10 @@ export default function PlacesView() {
       .filter((g) => g.places.length > 0);
   }, [allPlaces, query, filter, showHidden, starredSet, hiddenSet]);
 
+  // Flat, no shadow: four adjacent shadowed chips merged into what looked
+  // like a grey rule under the row.
   const filterChip = (active: boolean) =>
-    `h-8 rounded-full px-3 text-xs font-semibold ${active ? 'bg-gray-900 text-white' : 'bg-white text-gray-600 shadow-sm'}`;
+    `h-9 rounded-full px-3.5 text-xs font-semibold ${active ? 'bg-gray-900 text-white' : 'bg-gray-200 text-gray-700'}`;
 
   return (
     <div className="pb-4">
@@ -134,25 +120,6 @@ export default function PlacesView() {
             onClick={() => setShowHidden(!showHidden)}
           >
             {showHidden ? 'Showing hidden' : 'Show hidden'}
-          </button>
-        </div>
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-xs text-gray-500">
-            ★ {starredCount} · hidden {hiddenCount} ·{' '}
-            <span className={leftToSort > 0 ? 'font-semibold text-gray-700' : ''}>{leftToSort} left to sort</span>
-          </p>
-          <button
-            type="button"
-            disabled={starredCount === 0}
-            onClick={async () => {
-              if (await copyText(shortlistAsText(allPlaces, starredSet))) {
-                setCopied(true);
-                setTimeout(() => setCopied(false), 2000);
-              }
-            }}
-            className="shrink-0 rounded-full bg-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-700 disabled:opacity-40"
-          >
-            {copied ? 'Copied ✓' : 'Copy my shortlist'}
           </button>
         </div>
         <button
