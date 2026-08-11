@@ -261,7 +261,7 @@ export default function PlaceSheet({ isDesktop }: { isDesktop: boolean }) {
       <div
         role="dialog"
         aria-label={place.name}
-        className="absolute bottom-4 left-[436px] z-30 max-h-[70vh] w-96 overflow-y-auto overscroll-contain rounded-xl border border-gray-200 bg-white p-4 shadow-xl"
+        className="absolute bottom-4 left-[436px] z-[1200] max-h-[70vh] w-96 overflow-y-auto overscroll-contain rounded-xl border border-gray-200 bg-white p-4 shadow-xl"
       >
         {body}
       </div>
@@ -270,12 +270,12 @@ export default function PlaceSheet({ isDesktop }: { isDesktop: boolean }) {
 
   return (
     <>
-      <div className="fixed inset-0 z-30 bg-black/30" onClick={closeSheet} aria-hidden />
+      <div className="fixed inset-0 z-[1150] bg-black/30" onClick={closeSheet} aria-hidden />
       <div
         role="dialog"
         aria-modal="true"
         aria-label={place.name}
-        className="fixed inset-x-0 bottom-0 z-40 max-h-[80dvh] overflow-y-auto overscroll-contain rounded-t-2xl bg-white p-4 shadow-2xl"
+        className="fixed inset-x-0 bottom-0 z-[1200] max-h-[80dvh] overflow-y-auto overscroll-contain rounded-t-2xl bg-white p-4 shadow-2xl"
         style={{ paddingBottom: 'calc(1rem + env(safe-area-inset-bottom))' }}
       >
         {body}

@@ -129,7 +129,7 @@ function AddPlacePicker({ day, onClose }: { day: DayId; onClose: () => void }) {
     .filter((g) => g.items.length > 0);
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col justify-end bg-black/40 lg:justify-center lg:p-8">
+    <div className="fixed inset-0 z-[1200] flex flex-col justify-end bg-black/40 lg:justify-center lg:p-8">
       <div className="mx-auto flex max-h-[80dvh] w-full max-w-md flex-col rounded-t-2xl bg-white lg:rounded-2xl">
         <div className="border-b border-gray-100 p-3">
           <div className="flex items-center justify-between">
