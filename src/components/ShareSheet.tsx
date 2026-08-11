@@ -9,7 +9,9 @@ import { Sheet } from './Sheet';
 export default function ShareSheet({ onClose }: { onClose: () => void }) {
   const custom = useCustomPlaces();
   const [from, setFrom] = useState(() => shareNameStore.get());
-  const [includePlan, setIncludePlan] = useState(false);
+  // With nothing added yet the plan is the only thing worth sending, so it
+  // starts on — otherwise the link would carry nothing at all.
+  const [includePlan, setIncludePlan] = useState(custom.length === 0);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -23,6 +25,7 @@ export default function ShareSheet({ onClose }: { onClose: () => void }) {
     [from, custom, includePlan]
   );
   const tooLong = url.length > MAX_URL_LENGTH;
+  const nothingToSend = custom.length === 0 && !includePlan;
 
   return (
     <Sheet label="Share added places" onClose={onClose}>
@@ -39,8 +42,18 @@ export default function ShareSheet({ onClose }: { onClose: () => void }) {
       </div>
 
       <p className="mt-1 text-[13px] leading-snug text-gray-600">
-        Makes a link carrying your {custom.length} added {custom.length === 1 ? 'place' : 'places'}. Whoever
-        opens it can add them to their own list. Your stars stay yours — they're not in the link.
+        {custom.length > 0 ? (
+          <>
+            Makes a link carrying your {custom.length} added{' '}
+            {custom.length === 1 ? 'place' : 'places'}. Whoever opens it can add them to their own list.
+          </>
+        ) : (
+          <>
+            You haven't added any places yet — but you can still send your plan. Anything you add later
+            goes into the link too.
+          </>
+        )}{' '}
+        Your stars stay yours — they're not in the link.
       </p>
 
       <label className="mt-3 block">
@@ -71,7 +84,11 @@ export default function ShareSheet({ onClose }: { onClose: () => void }) {
         </span>
       </label>
 
-      {tooLong ? (
+      {nothingToSend ? (
+        <p className="mt-3 rounded-lg bg-gray-100 px-3 py-2 text-[13px] text-gray-600">
+          Nothing to send yet — add a place on the Places tab, or tick the plan above.
+        </p>
+      ) : tooLong ? (
         <p className="mt-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-[13px] text-amber-900">
           This link is {url.length} characters — long enough that some chat apps will cut it in half. Send
           fewer places, or leave the plan out.
@@ -84,7 +101,7 @@ export default function ShareSheet({ onClose }: { onClose: () => void }) {
 
       <button
         type="button"
-        disabled={tooLong}
+        disabled={tooLong || nothingToSend}
         onClick={async () => {
           if (await copyText(url)) {
             setCopied(true);

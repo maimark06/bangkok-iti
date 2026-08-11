@@ -22,15 +22,14 @@ import {
   dayTripOverbooking,
   effectiveDay,
   getItinerary,
-  itineraryAsText,
   moveAcrossDays,
   moveWithinDay,
   notThisTrip,
   removeFromDay,
   setSundayDayTrip,
 } from '../lib/itinerary';
-import { copyText } from '../lib/clipboard';
 import { InstallHint } from './PwaBits';
+import ShareSheet from './ShareSheet';
 import type { DayId, ItineraryState } from '../lib/types';
 import { mapFocusBus } from '../state/bus';
 import { useAllPlaces, useItinerary, useShortlist } from '../state/hooks';
@@ -358,7 +357,7 @@ export default function PlanView() {
   // The store starts null; the seed applies on first read without a write so a
   // fresh device sees the §7 plan immediately.
   const state = stored ?? SEED;
-  const [copied, setCopied] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const overbooked = dayTripOverbooking(state);
 
   const sensors = useSensors(
@@ -398,17 +397,13 @@ export default function PlanView() {
         <h1 className="text-lg font-bold">Bangkok · 14–17 Aug</h1>
         <button
           type="button"
-          onClick={async () => {
-            if (await copyText(itineraryAsText(state))) {
-              setCopied(true);
-              setTimeout(() => setCopied(false), 2000);
-            }
-          }}
-          className="rounded-full bg-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-700"
+          onClick={() => setSharing(true)}
+          className="h-10 rounded-full bg-gray-900 px-4 text-sm font-semibold text-white"
         >
-          {copied ? 'Copied ✓' : 'Export as text'}
+          Share
         </button>
       </div>
+      {sharing && <ShareSheet onClose={() => setSharing(false)} />}
 
       <InstallHint />
 

@@ -178,15 +178,3 @@ export const moveAcrossDays = (id: string, fromDay: DayId, toDay: DayId, toIndex
     return { ...s, days: { ...s.days, [fromDay]: from, [toDay]: to } };
   });
 
-/** Plain text for the group chat — humans read it; nothing re-imports it. */
-export function itineraryAsText(state: ItineraryState): string {
-  const lines = ['Bangkok 14–17 Aug — plan'];
-  for (const day of DAY_ORDER) {
-    const meta = DAY_META[day];
-    const names = effectiveDay(state, day)
-      .map((id) => placeById.get(id)?.name)
-      .filter(Boolean);
-    lines.push(`${meta.label} (${meta.sub.split('·')[0].trim()}): ${names.join(' → ') || '—'}`);
-  }
-  return lines.join('\n');
-}
