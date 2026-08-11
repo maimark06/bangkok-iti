@@ -3,7 +3,7 @@ import { alternativeOf } from '../lib/data';
 import { compactReviews, priceBand } from '../lib/format';
 import type { Place } from '../lib/types';
 import { hoverBus, mapFocusBus } from '../state/bus';
-import { toggleHide, toggleStar } from '../lib/storage';
+import { isCustomPlaceId, toggleHide, toggleStar } from '../lib/storage';
 import { useUI } from '../state/ui';
 
 interface Props {
@@ -51,6 +51,11 @@ export const PlaceRow = memo(function PlaceRow({ place, starred, hidden, done }:
               title={place.verify}
               aria-label="needs verification"
             />
+          )}
+          {isCustomPlaceId(place.id) && (
+            <span className="shrink-0 rounded-full bg-gray-100 px-1.5 py-0.5 text-[10px] font-semibold text-gray-500">
+              added
+            </span>
           )}
         </div>
         <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-xs text-gray-500">

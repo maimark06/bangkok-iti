@@ -1,8 +1,12 @@
+import { useEffect, useState } from 'react';
 import PlacesView from './PlacesView';
 import PlanView from './PlanView';
 import MapView from './MapView';
 import PlaceSheet from './PlaceSheet';
+import ImportSheet from './ImportSheet';
 import { UpdateToast } from './PwaBits';
+import { takeShareFromUrl } from '../lib/share';
+import type { SharePayload } from '../lib/share';
 import { useMediaQuery } from '../state/useMediaQuery';
 import { useUI } from '../state/ui';
 import type { Tab } from '../state/ui';
@@ -16,6 +20,21 @@ const TABS: { id: Tab; label: string; icon: string }[] = [
 export default function Shell() {
   const isDesktop = useMediaQuery('(min-width: 1024px)');
   const { tab, setTab } = useUI();
+  // A share link opens a preview — nothing is ever merged silently.
+  const [incoming, setIncoming] = useState<SharePayload | null>(null);
+  const [importNote, setImportNote] = useState<string | null>(null);
+
+  useEffect(() => {
+    const check = () => {
+      const payload = takeShareFromUrl();
+      if (payload) setIncoming(payload);
+    };
+    check();
+    // An installed app is often already open when someone taps a shared link,
+    // which changes the hash without remounting anything.
+    window.addEventListener('hashchange', check);
+    return () => window.removeEventListener('hashchange', check);
+  }, []);
   // The Map tab doesn't exist on desktop — the map is the permanent right pane.
   const effTab = isDesktop && tab === 'map' ? 'places' : tab;
   const mapVisible = isDesktop || effTab === 'map';
@@ -78,6 +97,27 @@ export default function Shell() {
 
         <PlaceSheet isDesktop={isDesktop} />
         <UpdateToast />
+        {incoming && (
+          <ImportSheet
+            payload={incoming}
+            onDone={(message) => {
+              setIncoming(null);
+              if (message) {
+                setImportNote(message);
+                setTimeout(() => setImportNote(null), 3500);
+              }
+            }}
+          />
+        )}
+        {importNote && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="fixed inset-x-3 bottom-20 z-[1100] rounded-xl bg-gray-900 px-4 py-3 text-sm font-medium text-white shadow-2xl lg:left-auto lg:right-4 lg:w-80"
+          >
+            {importNote}
+          </div>
+        )}
       </div>
 
       {!isDesktop && (

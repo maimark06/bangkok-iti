@@ -1,4 +1,4 @@
-import type { ItineraryState, ShortlistState } from './types';
+import type { DayId, ItineraryState, Place, ShortlistState } from './types';
 
 // One namespace, versioned keys. localStorage is per-device and per-browser —
 // nothing here syncs anywhere, by design (§5).
@@ -106,3 +106,69 @@ export const toggleDone = (id: string) => {
   const done = doneStore.get();
   doneStore.set(done.includes(id) ? done.filter((x) => x !== id) : [...done, id]);
 };
+
+// ---------------------------------------------------------------------------
+// Places added by hand. Same shape as the imported ones so every existing
+// selector, sort and view treats them identically.
+// ---------------------------------------------------------------------------
+
+export const customPlacesStore = createStore<Place[]>('customPlaces', []);
+
+/**
+ * The `custom-` prefix can never collide with an imported id, and the UUID
+ * means the same place shared between two phones keeps one identity — which
+ * is what makes merging a share link idempotent.
+ */
+export const newCustomPlaceId = (): string =>
+  `custom-${crypto.randomUUID?.() ?? Math.random().toString(36).slice(2) + Date.now().toString(36)}`;
+
+export const isCustomPlaceId = (id: string): boolean => id.startsWith('custom-');
+
+export function addCustomPlace(place: Place): void {
+  customPlacesStore.set([...customPlacesStore.get(), place]);
+}
+
+export function updateCustomPlace(place: Place): void {
+  customPlacesStore.set(customPlacesStore.get().map((p) => (p.id === place.id ? place : p)));
+}
+
+/** Deleting must not leave the id behind in the plan, the stars or the ticks. */
+export function removeCustomPlace(id: string): void {
+  customPlacesStore.set(customPlacesStore.get().filter((p) => p.id !== id));
+
+  const s = shortlistStore.get();
+  if (s.starred.includes(id) || s.hidden.includes(id)) {
+    shortlistStore.set({
+      starred: s.starred.filter((x) => x !== id),
+      hidden: s.hidden.filter((x) => x !== id),
+    });
+  }
+
+  const done = doneStore.get();
+  if (done.includes(id)) doneStore.set(done.filter((x) => x !== id));
+
+  const itinerary = itineraryStore.get();
+  if (itinerary) {
+    const days = { ...itinerary.days };
+    let changed = false;
+    for (const day of Object.keys(days) as DayId[]) {
+      if (days[day].includes(id)) {
+        days[day] = days[day].filter((x) => x !== id);
+        changed = true;
+      }
+    }
+    if (changed) itineraryStore.set({ ...itinerary, days });
+  }
+}
+
+/** Merge shared places, skipping ids already held. Returns how many landed. */
+export function mergeCustomPlaces(incoming: Place[]): number {
+  const current = customPlacesStore.get();
+  const have = new Set(current.map((p) => p.id));
+  const fresh = incoming.filter((p) => !have.has(p.id));
+  if (fresh.length) customPlacesStore.set([...current, ...fresh]);
+  return fresh.length;
+}
+
+/** Optional name shown on a share link. Not an identity — nothing depends on it. */
+export const shareNameStore = createStore<string>('shareName', '');

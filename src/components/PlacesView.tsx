@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
 import { copyText } from '../lib/clipboard';
-import { groupedByZone, META, places, sortWithStars } from '../lib/data';
+import { groupByZone, META, places, sortWithStars } from '../lib/data';
 import type { Place, Zone } from '../lib/types';
-import { useDone, useShortlist } from '../state/hooks';
+import { useAllPlaces, useCustomPlaces, useDone, useShortlist } from '../state/hooks';
+import AddPlaceForm from './AddPlaceForm';
+import ShareSheet from './ShareSheet';
 import { PlaceRow } from './PlaceRow';
 
 function matchesSearch(p: Place, q: string): boolean {
@@ -14,9 +16,9 @@ function matchesSearch(p: Place, q: string): boolean {
 type ShortlistFilter = 'all' | 'starred' | 'unrated';
 
 /** Plain text for the group chat: `★ Nai Mong Fry Oyster — Chinatown` (§5). */
-function shortlistAsText(starred: ReadonlySet<string>): string {
+function shortlistAsText(all: Place[], starred: ReadonlySet<string>): string {
   const lines: string[] = [];
-  for (const { zone, places: zonePlaces } of groupedByZone) {
+  for (const { zone, places: zonePlaces } of groupByZone(all)) {
     for (const p of zonePlaces) {
       if (starred.has(p.id)) lines.push(`★ ${p.name} — ${zone.name.split(' /')[0].split(' (')[0]}`);
     }
@@ -41,17 +43,21 @@ function ZoneHeader({ zone, count }: { zone: Zone; count: number }) {
 export default function PlacesView() {
   const shortlist = useShortlist();
   const done = useDone();
+  const allPlaces = useAllPlaces();
+  const customPlaces = useCustomPlaces();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<ShortlistFilter>('all');
   const [showHidden, setShowHidden] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const starredSet = useMemo(() => new Set(shortlist.starred), [shortlist.starred]);
   const hiddenSet = useMemo(() => new Set(shortlist.hidden), [shortlist.hidden]);
   const doneSet = useMemo(() => new Set(done), [done]);
 
   const starredCount = shortlist.starred.length;
   const hiddenCount = shortlist.hidden.length;
-  const leftToSort = places.length - starredCount - hiddenCount;
+  const leftToSort = allPlaces.length - starredCount - hiddenCount;
   const firstRun = starredCount === 0 && hiddenCount === 0;
 
   const groups = useMemo(() => {
@@ -61,13 +67,13 @@ export default function PlacesView() {
       if (filter === 'unrated') return !starredSet.has(p.id) && !hiddenSet.has(p.id);
       return showHidden || !hiddenSet.has(p.id);
     };
-    return groupedByZone
+    return groupByZone(allPlaces)
       .map(({ zone, places: zonePlaces }) => ({
         zone,
         places: sortWithStars(zonePlaces.filter(visible), starredSet),
       }))
       .filter((g) => g.places.length > 0);
-  }, [query, filter, showHidden, starredSet, hiddenSet]);
+  }, [allPlaces, query, filter, showHidden, starredSet, hiddenSet]);
 
   const filterChip = (active: boolean) =>
     `h-8 rounded-full px-3 text-xs font-semibold ${active ? 'bg-gray-900 text-white' : 'bg-white text-gray-600 shadow-sm'}`;
@@ -110,7 +116,7 @@ export default function PlacesView() {
             type="button"
             disabled={starredCount === 0}
             onClick={async () => {
-              if (await copyText(shortlistAsText(starredSet))) {
+              if (await copyText(shortlistAsText(allPlaces, starredSet))) {
                 setCopied(true);
                 setTimeout(() => setCopied(false), 2000);
               }
@@ -120,7 +126,28 @@ export default function PlacesView() {
             {copied ? 'Copied ✓' : 'Copy my shortlist'}
           </button>
         </div>
+        <div className="flex gap-1.5">
+          <button
+            type="button"
+            onClick={() => setAdding(true)}
+            className="h-10 flex-1 rounded-lg border border-dashed border-gray-400 text-sm font-semibold text-gray-600"
+          >
+            + Add a place
+          </button>
+          {customPlaces.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setSharing(true)}
+              className="h-10 shrink-0 rounded-lg bg-gray-900 px-3 text-sm font-semibold text-white"
+            >
+              Share {customPlaces.length} added
+            </button>
+          )}
+        </div>
       </div>
+
+      {adding && <AddPlaceForm onClose={() => setAdding(false)} />}
+      {sharing && <ShareSheet onClose={() => setSharing(false)} />}
 
       {firstRun && (
         <div className="mx-4 mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-[13px] leading-snug text-amber-900">
@@ -161,8 +188,10 @@ export default function PlacesView() {
       )}
 
       <p className="px-4 pt-6 text-xs leading-relaxed text-gray-400">
-        {META.capturedCount} of {META.claimedTotal} saved places captured — {META.missingEntries} food
-        entries never loaded from the Google list. Paste their names into places.json to complete the set.
+        {META.capturedCount} of {META.claimedTotal} saved places captured from the Google lists —{' '}
+        {META.missingEntries} food entries never loaded.
+        {customPlaces.length > 0 &&
+          ` ${customPlaces.length} added here (${places.length + customPlaces.length} in total).`}
       </p>
     </div>
   );

@@ -1,9 +1,10 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { alternativeOf, placeById, zoneById } from '../lib/data';
+import AddPlaceForm from './AddPlaceForm';
 import { minutesLabel, priceText } from '../lib/format';
 import { estimatedDurationMin } from '../lib/data';
 import { DAY_META, DAY_ORDER, SEED, addToDay, removeFromDay } from '../lib/itinerary';
-import { toggleDone, toggleHide, toggleStar } from '../lib/storage';
+import { isCustomPlaceId, removeCustomPlace, toggleDone, toggleHide, toggleStar } from '../lib/storage';
 import { mapFocusBus } from '../state/bus';
 import { useDone, useItinerary, useShortlist } from '../state/hooks';
 import { useUI } from '../state/ui';
@@ -13,6 +14,13 @@ export default function PlaceSheet({ isDesktop }: { isDesktop: boolean }) {
   const shortlist = useShortlist();
   const done = useDone();
   const plan = useItinerary() ?? SEED;
+  const [editing, setEditing] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  useEffect(() => {
+    setEditing(false);
+    setConfirmDelete(false);
+  }, [sheetId]);
 
   useEffect(() => {
     if (!sheetId) return;
@@ -27,6 +35,7 @@ export default function PlaceSheet({ isDesktop }: { isDesktop: boolean }) {
   if (!place) return null;
 
   const currentDay = DAY_ORDER.find((d) => plan.days[d].includes(place.id));
+  const custom = isCustomPlaceId(place.id);
 
   const zone = zoneById.get(place.zone);
   const alt = alternativeOf(place);
@@ -46,6 +55,11 @@ export default function PlaceSheet({ isDesktop }: { isDesktop: boolean }) {
             {place.michelin && (
               <span className="ml-1.5 align-middle text-sm font-semibold text-red-600" title="Michelin">
                 ✱ michelin
+              </span>
+            )}
+            {custom && (
+              <span className="ml-1.5 align-middle rounded-full bg-gray-100 px-1.5 py-0.5 text-[10px] font-semibold text-gray-500">
+                added
               </span>
             )}
           </h2>
@@ -98,11 +112,16 @@ export default function PlaceSheet({ isDesktop }: { isDesktop: boolean }) {
           ≈ Pin is approximate — venue or street level, not the exact shopfront.
         </p>
       )}
-      {place.lat == null && (
-        <p className="mt-2 text-xs font-medium text-amber-700">
-          No trustworthy location — this place can't be shown on the map.
-        </p>
-      )}
+      {place.lat == null &&
+        (custom ? (
+          <p className="mt-2 text-xs text-gray-500">
+            No pin — added by hand, so it won't show on the map.
+          </p>
+        ) : (
+          <p className="mt-2 text-xs font-medium text-amber-700">
+            No trustworthy location — this place can't be shown on the map.
+          </p>
+        ))}
 
       {alt && (
         <button
@@ -206,8 +225,36 @@ export default function PlaceSheet({ isDesktop }: { isDesktop: boolean }) {
           Open in Google Maps ↗
         </a>
       </div>
+
+      {custom && (
+        <div className="mt-3 flex gap-2 border-t border-gray-100 pt-3">
+          <button
+            type="button"
+            onClick={() => setEditing(true)}
+            className="h-10 flex-1 rounded-lg bg-gray-100 text-sm font-semibold text-gray-700"
+          >
+            Edit
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (confirmDelete) {
+                closeSheet();
+                removeCustomPlace(place.id);
+              } else setConfirmDelete(true);
+            }}
+            className={`h-10 flex-1 rounded-lg text-sm font-semibold ${
+              confirmDelete ? 'bg-red-600 text-white' : 'bg-gray-100 text-red-600'
+            }`}
+          >
+            {confirmDelete ? 'Delete for good?' : 'Delete'}
+          </button>
+        </div>
+      )}
     </>
   );
+
+  if (editing) return <AddPlaceForm editing={place} onClose={() => setEditing(false)} />;
 
   if (isDesktop) {
     return (

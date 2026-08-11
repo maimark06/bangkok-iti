@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { alternativePairs, groupedByZone, placeById, places, validateData, zones } from './data';
+import { alternativePairs, groupByZone, placeById, places, validateData, zones } from './data';
 import { EMPTY_SHORTLIST, withHideToggled, withStarToggled } from './storage';
 
 describe('places.json integrity', () => {
@@ -29,7 +29,7 @@ describe('places.json integrity', () => {
   });
 
   it('zone groups are ordered by travel time from the hotel', () => {
-    const mins = groupedByZone.map((g) => g.zone.fromHotelMin ?? Infinity);
+    const mins = groupByZone(places).map((g) => g.zone.fromHotelMin ?? Infinity);
     expect(mins).toEqual([...mins].sort((a, b) => a - b));
   });
 

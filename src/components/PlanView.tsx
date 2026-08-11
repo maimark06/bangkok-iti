@@ -11,7 +11,7 @@ import {
 import type { DragEndEvent, DragOverEvent } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { estimatedDurationMin, placeById, places, zoneById, zones } from '../lib/data';
+import { estimatedDurationMin, placeById, zoneById, zones } from '../lib/data';
 import { minutesLabel } from '../lib/format';
 import {
   DAY_META,
@@ -33,7 +33,7 @@ import { copyText } from '../lib/clipboard';
 import { InstallHint } from './PwaBits';
 import type { DayId, ItineraryState } from '../lib/types';
 import { mapFocusBus } from '../state/bus';
-import { useItinerary, useShortlist } from '../state/hooks';
+import { useAllPlaces, useItinerary, useShortlist } from '../state/hooks';
 import { useUI } from '../state/ui';
 
 function Stop({
@@ -109,6 +109,7 @@ function Stop({
 
 function AddPlacePicker({ day, onClose }: { day: DayId; onClose: () => void }) {
   const shortlist = useShortlist();
+  const allPlaces = useAllPlaces();
   const [showAll, setShowAll] = useState(true);
   const state = getItinerary();
   const slotted = new Set(DAY_ORDER.flatMap((d) => state.days[d]));
@@ -118,7 +119,7 @@ function AddPlacePicker({ day, onClose }: { day: DayId; onClose: () => void }) {
   const candidates = zones
     .map((z) => ({
       zone: z,
-      items: places.filter(
+      items: allPlaces.filter(
         (p) =>
           p.zone === z.id &&
           !slotted.has(p.id) &&

@@ -1,4 +1,5 @@
 import raw from '../../places.json';
+import { customPlacesStore } from './storage';
 import type { Hotel, Place, Priority, Zone, ZoneId } from './types';
 
 interface RawData {
@@ -38,11 +39,52 @@ export const META = {
 export const DEFAULT_DURATION_MIN = 70;
 export const estimatedDurationMin = (p: Place) => p.durationMin ?? DEFAULT_DURATION_MIN;
 
+/**
+ * The imported set: 91 places from the two Google Maps lists. Kept separate
+ * from anything added by hand so the integrity checks below, and the tests
+ * that depend on them, keep asserting things about the *shipped* data.
+ */
 export const places: Place[] = data.places.map((p) =>
   p.verify ? { ...p, hoursVerified: p.hoursVerified ?? false } : p
 );
 
-export const placeById = new Map(places.map((p) => [p.id, p]));
+/**
+ * Live lookup over imported *and* hand-added places. Deliberately one Map
+ * instance refilled in place: every `placeById.get(...)` call site runs inside
+ * a function at render or event time, so they all pick up additions for free.
+ */
+export const placeById = new Map<string, Place>();
+
+let allPlaces: Place[] = places;
+
+/** Imported + added, newest additions last. Stable identity between changes. */
+export const getAllPlaces = (): Place[] => allPlaces;
+
+const placeListeners = new Set<() => void>();
+
+function rebuildPlaces(): void {
+  const custom = customPlacesStore.get();
+  allPlaces = custom.length ? [...places, ...custom] : places;
+  placeById.clear();
+  for (const p of allPlaces) placeById.set(p.id, p);
+}
+
+rebuildPlaces();
+
+// Rebuild *then* notify: a subscriber reading a snapshot mid-update would
+// otherwise see the old array. Owning the fan-out here makes that ordering
+// explicit rather than a function of who subscribed first.
+customPlacesStore.subscribe(() => {
+  rebuildPlaces();
+  for (const l of placeListeners) l();
+});
+
+export function subscribePlaces(listener: () => void): () => void {
+  placeListeners.add(listener);
+  return () => {
+    placeListeners.delete(listener);
+  };
+}
 
 /** All zones, ordered by travel time from the hotel; "unknown" sorts last. */
 export const zones: Zone[] = [...data.zones].sort(
@@ -58,9 +100,11 @@ export interface ZoneGroup {
 }
 
 /** Non-empty zones in hotel-distance order — the Places tab's spine. */
-export const groupedByZone: ZoneGroup[] = zones
-  .map((zone) => ({ zone, places: places.filter((p) => p.zone === zone.id) }))
-  .filter((g) => g.places.length > 0);
+export function groupByZone(list: Place[]): ZoneGroup[] {
+  return zones
+    .map((zone) => ({ zone, places: list.filter((p) => p.zone === zone.id) }))
+    .filter((g) => g.places.length > 0);
+}
 
 const PRIORITY_RANK: Record<Priority, number> = { A: 0, B: 1, C: 2 };
 

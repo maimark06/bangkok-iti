@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { HOTEL, placeById, places, zoneById, zones } from '../lib/data';
+import { HOTEL, placeById, zoneById, zones } from '../lib/data';
 import { DAY_META, DAY_ORDER, effectiveDay, getItinerary } from '../lib/itinerary';
 import type { Place, ZoneId } from '../lib/types';
 import { hoverBus, mapFocusBus, scrollPlaceIntoView } from '../state/bus';
-import { useDone, useItinerary, useShortlist } from '../state/hooks';
+import { useAllPlaces, useDone, useItinerary, useShortlist } from '../state/hooks';
 import { useUI } from '../state/ui';
 
 const OSM_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
@@ -50,6 +50,7 @@ export default function MapView({ visible }: { visible: boolean }) {
   const shortlist = useShortlist();
   const done = useDone();
   const itinerary = useItinerary();
+  const allPlaces = useAllPlaces();
   const { selectedDay, setSelectedDay, sheetId, openSheet } = useUI();
 
   const starredSet = useMemo(() => new Set(shortlist.starred), [shortlist.starred]);
@@ -136,7 +137,7 @@ export default function MapView({ visible }: { visible: boolean }) {
     if (!map) return;
     const markers = markersRef.current;
 
-    for (const p of places) {
+    for (const p of allPlaces) {
       const show = passes(p, filters, starredSet, hiddenSet);
       const m = markers.get(p.id);
       if (show && !m) {
@@ -168,7 +169,7 @@ export default function MapView({ visible }: { visible: boolean }) {
         applyStyle(m, p);
       }
     }
-  }, [filters, starredSet, hiddenSet, styleFor, openSheet, revealPlace]);
+  }, [allPlaces, filters, starredSet, hiddenSet, styleFor, openSheet, revealPlace]);
 
   // Selected pin sits above its neighbours so it can't hide behind them.
   useEffect(() => {
